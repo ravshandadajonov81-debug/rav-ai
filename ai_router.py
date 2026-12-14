@@ -1,0 +1,90 @@
+
+import os
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+
+api_key = os.getenv("GROQ_API_KEY")
+
+if not api_key:
+    raise ValueError("GROQ_API_KEY topilmadi. .env faylni tekshiring.")
+
+client = Groq(api_key=api_key)
+
+# RAV AI foydalanadigan modellar
+QWEN = "qwen/qwen3.8-27b"
+GPT_OSS = "openai/gpt-oss-120b"
+
+
+def model_tanlash(savol):
+    """Savol mazmuniga qarab mos modelni tanlaydi."""
+
+    matn = savol.lower()
+
+    dasturlash = [
+        "python", "kod", "dastur", "program", "programming",
+        "javascript", "html", "css", "debug", "xatolik",
+        "error", "function", "funksiya", "algoritm",
+        "код", "программ", "ошибка"
+    ]
+
+    matematika = [
+        "hisobla", "matematika", "formula", "tenglama",
+        "calculate", "equation", "math", "masala",
+        "реши", "уравнение"
+    ]
+
+    murakkab = [
+        "tahlil qil", "taqqosla", "chuqur tahlil",
+        "analyse", "analyze", "compare", "strategy",
+        "arxitektura", "loyiha tuz"
+    ]
+
+    if any(s in matn for s in dasturlash + matematika + murakkab):
+        return GPT_OSS
+
+    return QWEN
+
+
+def ai_javob(messages):
+    """Mos modelni tanlaydi, xato bo'lsa zaxira modelni sinaydi."""
+
+    savol = ""
+
+    for xabar in reversed(messages):
+        if xabar.get("role") == "user":
+            savol = str(xabar.get("content", ""))
+            break
+
+    tanlangan = model_tanlash(savol)
+
+    if tanlangan == QWEN:
+        modellar = [QWEN, GPT_OSS]
+    else:
+        modellar = [GPT_OSS, QWEN]
+
+    oxirgi_xato = None
+
+    for model_nomi in modellar:
+        try:
+            print(f"RAV AI tanlagan model: {model_nomi}")
+
+            response = client.chat.completions.create(
+                model=model_nomi,
+                messages=messages,
+                max_tokens=2048,
+            )
+
+            javob = response.choices[0].message.content
+
+            if javob:
+                return javob
+
+        except Exception as xato:
+            oxirgi_xato = xato
+            print(f"{model_nomi} ishlamadi: {xato}")
+
+    raise RuntimeError(
+        f"Hech qaysi AI modeli javob bermadi: {oxirgi_xato}"
+    )

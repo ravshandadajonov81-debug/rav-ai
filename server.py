@@ -176,8 +176,28 @@ def telegram_xabar_qayta_ishlash(update):
                             matn = f"{sevimli}da {matn}?"
                     except Exception as sevimli_xato:
                         print("Sevimli shahar olish xatosi:", sevimli_xato)
-                javob = gemini_javob(matn, session_id)
+                    if aniq_mavzu == "vaqt":
+                         til = tilni_ai_aniqlash(matn)
+                         shahar = aniq_shahar or joy_nomini_ai_topish(matn)
+
+                         if not shahar:
+                               javob = javobni_tarjima_qil(
+                            "Please specify the city name.",
+                            matn
+                        )
+                    else:
+                        javob = babel_bilan_vaqt_olish(shahar, til)
+
+                        if not javob:
+                            javob = javobni_tarjima_qil(
+                                "Could not determine the local time.",
+                                matn         
+                            )
+                else:
+                    javob = gemini_javob(matn, session_id)
+
                 telegram_yuborish(chat_id, javob)
+                                
     except Exception as e:
         print("Xabar xatosi:", e)
 
@@ -671,38 +691,45 @@ def internet_qidirish(savol):
 def gemini_javob(savol, session_id="default"):
     user = foydalanuvchi_olish(session_id)
     internet_malumot = internet_qidirish(savol)
+
     user["suhbat"].append({"role": "user", "content": savol})
+
     if len(user["suhbat"]) > 20:
         user["suhbat"] = user["suhbat"][-20:]
-    system = "Sen RAV AI degan eng aqlli shaxsiy assistantsan. Foydalanuvchi qaysi tilda yozsa, osha tilda javob ber. Suhbat tarixini eslab qol. Foydalanuvchi ismini aytsa eslab qol."
+
+    system = (
+        "Sen RAV AI degan aqlli shaxsiy assistantsan. "
+        "Foydalanuvchi qaysi tilda yozsa, o‘sha tilda javob ber. "
+        "Suhbat tarixini eslab qol. Foydalanuvchi ismini aytsa eslab qol."
+    )
+
     if user["ism"]:
         system += f" Foydalanuvchi ismi: {user['ism']}."
-    if internet_malumot:
-        system += "\nInternet malumotlari:\n" + internet_malumot
-    messages = [{"role": "system", "content": system}] + user["suhbat"]
-    for urinish in range(3):
-        try:
-            response = client.chat.completions.create(
-                model="qwen/qwen3.8-27b",
-                messages=messages,
-                max_tokens=2048,
-            )
-            javob = response.choices[0].message.content
-            user["suhbat"].append({"role": "assistant", "content": javob})
-            if not user["ism"] and "ismim" in savol.lower():
-                words = savol.split()
-                for i, w in enumerate(words):
-                    if w.lower() in ["ismim", "ismim:"]:
-                        if i + 1 < len(words):
-                            user["ism"] = words[i + 1].strip(".,!")
-            foydalanuvchi_yangilash(session_id, user)
-            return javob
-        except Exception:
-            if urinish < 2:
-                time.sleep(2)
-            else:
-                return "Hozir server band. Biroz kutib qayta yuboring!"
 
+    if internet_malumot:
+        system += "\nInternet ma'lumotlari:\n" + internet_malumot
+
+    messages = [{"role": "system", "content": system}] + user["suhbat"]
+
+    try:
+        from ai_router import ai_javob as router_javob
+        javob = router_javob(messages)
+
+        user["suhbat"].append({"role": "assistant", "content": javob})
+
+        if not user["ism"] and "ismim" in savol.lower():
+            words = savol.split()
+            for i, w in enumerate(words):
+                if w.lower() in ["ismim", "ismim:"]:
+                    if i + 1 < len(words):
+                        user["ism"] = words[i + 1].strip(".!, ")
+
+        foydalanuvchi_yangilash(session_id, user)
+        return javob
+
+    except Exception as e:
+        print("RAV AI Router xatosi:", e)
+        return "Hozir server band. Biroz kutib qayta yuboring!"
 def rasm_prompt_tayyorla(matn):
     try:
         response = client.chat.completions.create(
