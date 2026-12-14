@@ -75,7 +75,7 @@ def ai_javob(messages):
 
     oxirgi_xato = None
 
-    for model_nomi in modellar:
+    for index, model_nomi in enumerate(modellar):
         try:
             if index == 0:
                 print(f"RAV AI asosiy model: {model_nomi}")
