@@ -42,9 +42,24 @@ def users_saqlash(data):
 
 def foydalanuvchi_olish(session_id):
     users = users_yuklash()
+
     if session_id not in users:
-        users[session_id] = {"ism": "", "til": "uz", "suhbat": [], "qiziqishlar": []}
-        users_saqlash(users)
+        users[session_id] = {
+            "ism": "",
+            "til": "uz",
+            "suhbat": [],
+            "qiziqishlar": [],
+            "vaqt_mintaqasi": ""
+        }
+
+    else:
+        users[session_id].setdefault("ism", "")
+        users[session_id].setdefault("til", "uz")
+        users[session_id].setdefault("suhbat", [])
+        users[session_id].setdefault("qiziqishlar", [])
+        users[session_id].setdefault("vaqt_mintaqasi", "")
+
+    users_saqlash(users)
     return users[session_id]
 
 def foydalanuvchi_yangilash(session_id, data):
@@ -150,6 +165,27 @@ def telegram_xabar_qayta_ishlash(update):
             except Exception as mongo_xato:
                 print("Mongo saqlash xatosi:", mongo_xato)
             session_id = f"telegram_{chat_id}"
+
+            if matn.startswith("/timezone "):
+                tzid = matn.replace("/timezone ", "", 1).strip()
+                try:
+                    ZoneInfo(tzid)
+                    user = foydalanuvchi_olish(session_id)
+                    user["vaqt_mintaqasi"] = tzid
+                    foydalanuvchi_yangilash(session_id, user)
+                    telegram_yuborish(
+                        chat_id,
+                        f"Vaqt mintaqangiz saqlandi: {tzid}"
+                    )
+                    return
+                except Exception as e:
+                    print("Timezone xatosi:", e)
+                    telegram_yuborish(
+                        chat_id,
+                        "Vaqt mintaqasi topilmadi. Masalan: /timezone Asia/Tashkent"
+                    )
+                    return
+
             if matn == "/start":
                 telegram_yuborish(chat_id, "Salom! Men RAV AI!\nIsmingizni ayting!/yangiliklar - so'nggi xabarlar")
             elif matn == "/stat":
@@ -698,6 +734,27 @@ def gemini_javob(savol, session_id="default"):
     user = foydalanuvchi_olish(session_id)
     internet_malumot = internet_qidirish(savol)
 
+    vaqt_konteksti = ""
+    tzid = user.get("vaqt_mintaqasi", "")
+
+    if tzid:
+        try:
+            hozir = datetime.now(ZoneInfo(tzid))
+            vaqt_konteksti = (
+                f"Foydalanuvchining hozirgi mahalliy vaqti: "
+                f"{hozir.strftime('%Y-%m-%d %H:%M')} ({tzid}). "
+                "Kunlik reja tuzishda faqat hozirgi vaqtdan keyingi "
+                "vaqtlarni belgilagin."
+            )
+        except Exception:
+            vaqt_konteksti = "Vaqt mintaqasini aniqlab bo'lmadi. Soatni taxmin qilma."
+    else:
+        vaqt_konteksti = (
+            "Foydalanuvchining vaqt mintaqasi hali belgilanmagan. "
+            "Vaqtlarni to'qima; kerak bo'lsa /timezone Asia/Tashkent "
+            "buyrug'i bilan sozlashni tushuntir."
+        )
+         
     user["suhbat"].append({"role": "user", "content": savol})
 
     if len(user["suhbat"]) > 20:
@@ -752,6 +809,8 @@ def gemini_javob(savol, session_id="default"):
         "Foydalanuvchi ismini aytsa, eslab qol. "
         "Doimo hurmat bilan va xushmuomalalik bilan javob ber."
     )
+
+    system += "\nVAQT MA'LUMOTI: " + vaqt_konteksti
 
     if user["ism"]:
         system += f" Foydalanuvchi ismi: {user['ism']}."
