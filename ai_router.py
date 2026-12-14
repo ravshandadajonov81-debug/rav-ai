@@ -17,34 +17,43 @@ QWEN = "qwen/qwen3.8-27b"
 GPT_OSS = "openai/gpt-oss-120b"
 
 
+
 def model_tanlash(savol):
     """Savol mazmuniga qarab mos modelni tanlaydi."""
 
-    matn = savol.lower()
+    matn = savol.lower().strip()
 
     dasturlash = [
-        "python", "kod", "dastur", "program", "programming",
-        "javascript", "html", "css", "debug", "xatolik",
+        "python", "kod yoz", "dastur yarat", "programming",
+        "javascript", "html", "css", "debug", "xatolikni tuzat",
         "error", "function", "funksiya", "algoritm",
-        "код", "программ", "ошибка"
+        "код", "программирование", "исправь ошибку"
     ]
 
     matematika = [
-        "hisobla", "matematika", "formula", "tenglama",
-        "calculate", "equation", "math", "masala",
-        "реши", "уравнение"
+        "hisoblab ber", "hisobla", "matematika", "formula",
+        "tenglama", "calculate", "equation", "math",
+        "masalani yech", "реши", "уравнение"
     ]
 
     murakkab = [
-        "tahlil qil", "taqqosla", "chuqur tahlil",
-        "analyse", "analyze", "compare", "strategy",
-        "arxitektura", "loyiha tuz"
+        "chuqur tahlil", "tahlil qilib ber", "taqqoslab ber",
+        "afzallik va kamchilik", "strategiya", "arxitektura",
+        "loyiha rejasini tuz", "batafsil tahlil",
+        "analyze", "compare", "strategy"
     ]
 
-    if any(s in matn for s in dasturlash + matematika + murakkab):
+    if any(s in matn for s in dasturlash):
+        return GPT_OSS
+
+    if any(s in matn for s in matematika):
+        return GPT_OSS
+
+    if any(s in matn for s in murakkab):
         return GPT_OSS
 
     return QWEN
+
 
 
 def ai_javob(messages):
@@ -68,7 +77,10 @@ def ai_javob(messages):
 
     for model_nomi in modellar:
         try:
-            print(f"RAV AI tanlagan model: {model_nomi}")
+            if index == 0:
+                print(f"RAV AI asosiy model: {model_nomi}")
+            else:       
+                print(f"RAV AI zaxira model: {model_nomi}")
 
             response = client.chat.completions.create(
                 model=model_nomi,
