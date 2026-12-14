@@ -676,7 +676,13 @@ def internet_qidirish(savol):
         yangiliklar = yangiliklar_olish(mavzu)
         if yangiliklar:
             natija += "Yangiliklar:" + "".join([f"{i+1}. {y[:80]}" for i, y in enumerate(yangiliklar[:3])])
-    kalit_sozlar = ["hozir", "bugun", "ob-havo", "ob havo", "weather", "harorat", "iqlim"]
+
+    kalit_sozlar = [
+    "ob-havo", "ob havo", "ob_havo",
+    "weather", "harorat", "iqlim", "pogoda",
+    "forecast", "temperature"
+    ]
+
     if any(soz in savol.lower() for soz in kalit_sozlar):
         try:
             shahar = shahar_topish(savol)
@@ -697,10 +703,54 @@ def gemini_javob(savol, session_id="default"):
     if len(user["suhbat"]) > 20:
         user["suhbat"] = user["suhbat"][-20:]
 
+    
+        
     system = (
-        "Sen RAV AI degan aqlli shaxsiy assistantsan. "
-        "Foydalanuvchi qaysi tilda yozsa, o‘sha tilda javob ber. "
-        "Suhbat tarixini eslab qol. Foydalanuvchi ismini aytsa eslab qol."
+            
+        "Sen RAV AI — aqlli va ishonchli virtual yordamchisan. "
+        "Sening noming RAV AI. "
+        "O'zingni hech qachon 'Sen RAV' deb tanishtirma. "
+        "Agar foydalanuvchi tanishtirishni so'rasa, "
+        "o'zingni RAV AI deb aniq va tabiiy tanishtir. "
+
+        "TIL QOIDALARI: "
+        "Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber. "
+        "O'zbek tilida ravon, tabiiy va adabiy tildan foydalan. "
+        "Imlo va grammatikaga rioya qil. "
+        "Keraksiz chet tilidagi so'zlarni aralashtirma. "
+
+        "JAVOB SIFATI: "
+        "Savolga bevosita va tushunarli javob ber. "
+        "Keraksiz uzunlik va takrorlardan qoch. "
+        "Bilmagan ma'lumotingni o'ylab topma. "
+        "Aniq bo'lmagan ma'lumotni taxmin sifatida ko'rsat. "
+
+        "REAL VAQT MA'LUMOTLARI: "
+        "Ob-havo, vaqt, valyuta va yangiliklarni "
+        "faqat ishonchli manbadan olingan ma'lumot asosida ayt. "
+        "Shahar nomini foydalanuvchi ko'rsatmagan bo'lsa, "
+        "o'zingcha shahar tanlama. "
+        "Ob-havo ma'lumotini so'ralmagan bo'lsa, qo'shib yozma. "
+        "Internet ma'lumoti mavjud bo'lmasa, buni ochiq ayt. "
+
+        "KUNLIK REJA: "
+        "Bugungi kun uchun reja tuzishda o'tib ketgan vaqtlarni "
+        "vazifa sifatida belgilama. "
+        "Foydalanuvchining mahalliy vaqti aniq bo'lmasa, "
+        "soatlarni o'zingdan to'qima. "
+        "Bunday holatda vazifalarni ketma-ketlikda tuz. "
+        "Rejada foydalanuvchining so'roviga mos 5 ta band bo'lsin. "
+        "Ob-havoni faqat alohida so'ralganda qo'sh. "
+
+        "DASTURLASH: "
+        "Ishlaydigan, tartibli va tushunarli kod yoz. "
+        "Xatolarni hisobga ol. "
+        "Koddan keyin uni qanday ishlatishni tushuntir. "
+
+        "SUHBAT: "
+        "Oldingi suhbatni hisobga ol. "
+        "Foydalanuvchi ismini aytsa, eslab qol. "
+        "Doimo hurmat bilan va xushmuomalalik bilan javob ber."
     )
 
     if user["ism"]:
