@@ -13,68 +13,21 @@ if not api_key:
 
 client = Groq(api_key=api_key)
 
-# RAV AI foydalanadigan modellar
-QWEN = "qwen/qwen3.8-27b"
-GPT_OSS = "openai/gpt-oss-120b"
-
+# RAV AI modellari
+GPT_OSS_120B = "openai/gpt-oss-120b"
+GPT_OSS_20B = "openai/gpt-oss-20b"
 
 
 def model_tanlash(savol):
-    """Savol mazmuniga qarab mos modelni tanlaydi."""
+    """Savol mazmuniga qarab asosiy modelni tanlaydi."""
 
-    matn = savol.lower().strip()
-
-    dasturlash = [
-        "python", "kod yoz", "dastur yarat", "programming",
-        "javascript", "html", "css", "debug", "xatolikni tuzat",
-        "error", "function", "funksiya", "algoritm",
-        "код", "программирование", "исправь ошибку"
-    ]
-
-    matematika = [
-        "hisoblab ber", "hisobla", "matematika", "formula",
-        "tenglama", "calculate", "equation", "math",
-        "masalani yech", "реши", "уравнение"
-    ]
-
-    murakkab = [
-        "chuqur tahlil", "tahlil qilib ber", "taqqoslab ber",
-        "afzallik va kamchilik", "strategiya", "arxitektura",
-        "loyiha rejasini tuz", "batafsil tahlil",
-        "analyze", "compare", "strategy"
-    ]
-
-    if any(s in matn for s in dasturlash):
-        return GPT_OSS
-
-    if any(s in matn for s in matematika):
-        return GPT_OSS
-
-    if any(s in matn for s in murakkab):
-        return GPT_OSS
-
-    return QWEN
-
-
+    return GPT_OSS_120B
 
 
 def ai_javob(messages):
-    """Mos modelni tanlaydi, qayta urinadi va zaxira modelga o'tadi."""
+    """Asosiy model va zaxira model orqali javob beradi."""
 
-    savol = ""
-
-    for xabar in reversed(messages):
-        if xabar.get("role") == "user":
-            savol = str(xabar.get("content", ""))
-            break
-
-    tanlangan = model_tanlash(savol)
-
-    if tanlangan == QWEN:
-        modellar = [QWEN, GPT_OSS]
-    else:
-        modellar = [GPT_OSS, QWEN]
-
+    modellar = [GPT_OSS_120B, GPT_OSS_20B]
     oxirgi_xato = None
 
     for index, model_nomi in enumerate(modellar):
