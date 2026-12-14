@@ -1,5 +1,6 @@
 
 import os
+import time
 from dotenv import load_dotenv
 from groq import Groq
 
@@ -56,8 +57,9 @@ def model_tanlash(savol):
 
 
 
+
 def ai_javob(messages):
-    """Mos modelni tanlaydi, xato bo'lsa zaxira modelni sinaydi."""
+    """Mos modelni tanlaydi, qayta urinadi va zaxira modelga o'tadi."""
 
     savol = ""
 
@@ -76,26 +78,40 @@ def ai_javob(messages):
     oxirgi_xato = None
 
     for index, model_nomi in enumerate(modellar):
-        try:
-            if index == 0:
-                print(f"RAV AI asosiy model: {model_nomi}")
-            else:       
-                print(f"RAV AI zaxira model: {model_nomi}")
 
-            response = client.chat.completions.create(
-                model=model_nomi,
-                messages=messages,
-                max_tokens=2048,
-            )
+        if index == 0:
+            print(f"RAV AI asosiy model: {model_nomi}")
+        else:
+            print(f"RAV AI zaxira model: {model_nomi}")
 
-            javob = response.choices[0].message.content
+        for urinish in range(2):
+            try:
+                print(f"Urinish: {urinish + 1}/2")
 
-            if javob:
-                return javob
+                response = client.chat.completions.create(
+                    model=model_nomi,
+                    messages=messages,
+                    max_tokens=2048,
+                )
 
-        except Exception as xato:
-            oxirgi_xato = xato
-            print(f"{model_nomi} ishlamadi: {xato}")
+                javob = response.choices[0].message.content
+
+                if javob and javob.strip():
+                    return javob
+
+                oxirgi_xato = RuntimeError(
+                    f"{model_nomi} bo'sh javob qaytardi."
+                )
+
+            except Exception as xato:
+                oxirgi_xato = xato
+                print(f"{model_nomi} xatoligi: {xato}")
+
+            if urinish == 0:
+                print("2 soniya kutilyapti...")
+                time.sleep(2)
+
+        print(f"{model_nomi} ishlamadi. Keyingi model sinab ko'riladi.")
 
     raise RuntimeError(
         f"Hech qaysi AI modeli javob bermadi: {oxirgi_xato}"
