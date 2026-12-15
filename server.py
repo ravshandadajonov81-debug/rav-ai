@@ -1140,7 +1140,6 @@ def rasm_yaratish(data: RasmModel):
 
 # ===RAV_SCHEDULER_V3_MARKER===
 from apscheduler.schedulers.background import BackgroundScheduler
-import datetime
 rav_scheduler = BackgroundScheduler()
 rav_scheduler.start()
 
