@@ -202,24 +202,14 @@ def telegram_xabar_qayta_ishlash(update):
                     javob = "Yangiliklar yuklanmadi."
                 telegram_yuborish(chat_id, javob)
 
-            else:
                 if aniq_mavzu == "vaqt":
-                    til = tilni_ai_aniqlash(matn)
-                    shahar = aniq_shahar or joy_nomini_ai_topish(matn)
-
-                    if shahar:
-                        javob = babel_bilan_vaqt_olish(shahar, til)
-                    else:
-                        javob = javobni_tarjima_qil(
-                            "Please specify the city name.",
-                            matn
-                        )
+                    javob = dunyo_vaqti_olish(matn)
 
                     if not javob:
                         javob = javobni_tarjima_qil(
-                            "Could not determine the local time.",
-                            matn
-                        )
+                                "Could not determine the local time. Please check the city name.",
+                                matn
+                            )
 
                 elif aniq_mavzu == "ob-havo" and not aniq_shahar:
                     try:
