@@ -125,111 +125,152 @@ def telegram_yuborish(chat_id, matn):
     except Exception as e:
         print("Telegram xato:", e)
 
+
 def telegram_xabar_qayta_ishlash(update):
     try:
         message = update.get("message", {})
         chat_type = message.get("chat", {}).get("type", "private")
+
         bot_username = "ravo8_ai_bot"
+
         if chat_type in ["group", "supergroup"]:
             matn_raw = message.get("text", "")
+
             if ("@" + bot_username) not in matn_raw and not matn_raw.startswith("/"):
                 return
+
             message["text"] = matn_raw.replace("@" + bot_username, "").strip()
+
         chat_id = message.get("chat", {}).get("id")
         matn = message.get("text", "")
-        if chat_id and matn:
-            matn = sleng_tozala(matn)
-            message["text"] = matn
+
+        if not chat_id or not matn:
+            return
+
+        matn = sleng_tozala(matn)
+        message["text"] = matn
+
+        aniq_shahar = None
+
+        try:
+            aniq_shahar = joy_nomini_ai_topish(matn)
+        except Exception as e:
+            print("Shahar aniqlash xatosi:", e)
+
+        aniq_mavzu = "umumiy"
+        matn_kichik = matn.lower()
+
+        if any(s in matn_kichik for s in ["ob-havo", "ob havo", "havo", "weather", "harorat"]):
+            aniq_mavzu = "ob-havo"
+        elif any(s in matn_kichik for s in ["valyuta", "kurs", "dollar", "som", "rubl"]):
+            aniq_mavzu = "valyuta"
+        elif any(s in matn_kichik for s in ["vaqt", "soat", "time"]):
+            aniq_mavzu = "vaqt"
+
+        aniq_ism = None
+
+        if "ismim" in matn_kichik:
+            soz_royxati = matn.split()
+
+            for i2, s2 in enumerate(soz_royxati):
+                if s2.lower().startswith("ismim") and i2 + 1 < len(soz_royxati):
+                    aniq_ism = soz_royxati[i2 + 1].strip(".,!")
+                    break
+
+        try:
+            foydalanuvchini_saqla(
+                chat_id,
+                ism=aniq_ism,
+                shahar=aniq_shahar,
+                mavzu=aniq_mavzu
+            )
+        except Exception as e:
+            print("Mongo saqlash xatosi:", e)
+
+        session_id = f"telegram_{chat_id}"
+
+        if matn.startswith("/timezone "):
+            tzid = matn.replace("/timezone ", "", 1).strip()
+
             try:
-                aniq_shahar = None
-                try:
-                    aniq_shahar = joy_nomini_ai_topish(matn)
-                except Exception:
-                    aniq_shahar = None
-                aniq_mavzu = "umumiy"
-                matn_kichik = matn.lower()
-                if any(s in matn_kichik for s in ["ob-havo", "ob havo", "havo", "weather", "harorat"]):
-                    aniq_mavzu = "ob-havo"
-                elif any(s in matn_kichik for s in ["valyuta", "kurs", "dollar", "som", "rubl"]):
-                    aniq_mavzu = "valyuta"
-                elif any(s in matn_kichik for s in ["vaqt", "soat", "time"]):
-                    aniq_mavzu = "vaqt"
-                aniq_ism = None
-                if "ismim" in matn_kichik:
-                    soz_royxati = matn.split()
-                    for i2, s2 in enumerate(soz_royxati):
-                        if s2.lower().startswith("ismim") and i2 + 1 < len(soz_royxati):
-                            aniq_ism = soz_royxati[i2 + 1].strip(".,!")
-                            break
-                foydalanuvchini_saqla(chat_id, ism=aniq_ism, shahar=aniq_shahar, mavzu=aniq_mavzu)
-            except Exception as mongo_xato:
-                print("Mongo saqlash xatosi:", mongo_xato)
-            session_id = f"telegram_{chat_id}"
+                ZoneInfo(tzid)
+                user = foydalanuvchi_olish(session_id)
+                user["vaqt_mintaqasi"] = tzid
+                foydalanuvchi_yangilash(session_id, user)
 
-            if matn.startswith("/timezone "):
-                tzid = matn.replace("/timezone ", "", 1).strip()
+                telegram_yuborish(chat_id, f"Vaqt mintaqangiz saqlandi: {tzid}")
+            except Exception as e:
+                print("Timezone xatosi:", e)
+                telegram_yuborish(
+                    chat_id,
+                    "Vaqt mintaqasi topilmadi. Masalan: /timezone Asia/Tashkent"
+                )
+
+            return
+
+        if matn == "/start":
+            telegram_yuborish(
+                chat_id,
+                "Salom! Men RAV AI!\nIsmingizni ayting!\n/yangiliklar - so'nggi xabarlar"
+            )
+            return
+
+        if matn == "/stat":
+            users = users_yuklash()
+            jami_user = len(users)
+            jami_xabar = sum(
+                len(u.get("suhbat", [])) for u in users.values()
+            )
+
+            javob_stat = (
+                "RAV AI statistikasi:\n\n"
+                + "Jami foydalanuvchilar: " + str(jami_user) + "\n"
+                + "Jami xabarlar: " + str(jami_xabar)
+            )
+
+            telegram_yuborish(chat_id, javob_stat)
+            return
+
+        if matn == "/yangiliklar":
+            yangiliklar = yangiliklar_olish("world")
+
+            if yangiliklar:
+                javob = "So'nggi yangiliklar:\n" + "\n".join(
+                    [f"{i+1}. {y}" for i, y in enumerate(yangiliklar)]
+                )
+            else:
+                javob = "Yangiliklar yuklanmadi."
+
+            telegram_yuborish(chat_id, javob)
+            return
+
+        if aniq_mavzu == "vaqt":
+            javob = dunyo_vaqti_olish(matn)
+
+            if not javob:
+                javob = javobni_tarjima_qil(
+                    "Could not determine the local time. Please check the city name.",
+                    matn
+                )
+
+        elif aniq_mavzu == "ob-havo":
+            if not aniq_shahar:
                 try:
-                    ZoneInfo(tzid)
-                    user = foydalanuvchi_olish(session_id)
-                    user["vaqt_mintaqasi"] = tzid
-                    foydalanuvchi_yangilash(session_id, user)
-                    telegram_yuborish(
-                        chat_id,
-                        f"Vaqt mintaqangiz saqlandi: {tzid}"
-                    )
-                    return
+                    sevimli = sevimli_shahar_olish(chat_id)
+
+                    if sevimli:
+                        matn = matn.rstrip("?").strip()
+                        matn = f"{sevimli}da {matn}?"
                 except Exception as e:
-                    print("Timezone xatosi:", e)
-                    telegram_yuborish(
-                        chat_id,
-                        "Vaqt mintaqasi topilmadi. Masalan: /timezone Asia/Tashkent"
-                    )
-                    return
+                    print("Sevimli shahar olish xatosi:", e)
 
-            if matn == "/start":
-                telegram_yuborish(chat_id, "Salom! Men RAV AI!\nIsmingizni ayting!/yangiliklar - so'nggi xabarlar")
-            elif matn == "/stat":
-                users = users_yuklash()
-                jami_user = len(users)
-                jami_xabar = sum(len(u.get("suhbat", [])) for u in users.values())
-                javob_stat = "RAV AI statistikasi:" + chr(10) + chr(10) + "Jami foydalanuvchilar: " + str(jami_user) + chr(10) + "Jami xabarlar: " + str(jami_xabar)
-                telegram_yuborish(chat_id, javob_stat)
-            elif matn == "/yangiliklar":
-                yangiliklar = yangiliklar_olish("world")
-                if yangiliklar:
-                    javob = "So'nggi yangiliklar:\n" + "\n".join([f"{i+1}. {y}" for i, y in enumerate(yangiliklar)])
-                else:
-                    javob = "Yangiliklar yuklanmadi."
-                telegram_yuborish(chat_id, javob)
+            javob = gemini_javob(matn, session_id)
 
-                if aniq_mavzu == "vaqt":
-                    javob = dunyo_vaqti_olish(matn)
+        else:
+            javob = gemini_javob(matn, session_id)
 
-                    if not javob:
-                        javob = javobni_tarjima_qil(
-                                "Could not determine the local time. Please check the city name.",
-                                matn
-                            )
+        telegram_yuborish(chat_id, javob)
 
-                elif aniq_mavzu == "ob-havo" and not aniq_shahar:
-                    try:
-                        sevimli = sevimli_shahar_olish(chat_id)
-                        if sevimli:
-                            matn = matn.strip()
-                            if matn.endswith("?"):
-                                matn = matn[:-1].strip()
-                            matn = f"{sevimli}da {matn}?"
-                    except Exception as sevimli_xato:
-                        print("Sevimli shahar olish xatosi:", sevimli_xato)
-
-                    javob = gemini_javob(matn, session_id)
-
-                else:
-                    javob = gemini_javob(matn, session_id)
-
-                telegram_yuborish(chat_id, javob)
-
-                                
     except Exception as e:
         print("Xabar xatosi:", e)
 
