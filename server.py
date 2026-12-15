@@ -236,7 +236,7 @@ def telegram_xabar_qayta_ishlash(update):
 def webhook_ornatish():
     time.sleep(3)
     try:
-        webhook_url = f"https://rav-ai.onrender.com/telegram/{TELEGRAM_TOKEN}"
+        webhook_url = "https://rav-ai.onrender.com/telegram/"
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/setWebhook"
         r = http_client.post(url, json={"url": webhook_url})
         print("Webhook:", r.json())
@@ -909,7 +909,8 @@ def bosh_sahifa():
     with open("index.html", "r", encoding="utf-8") as f:
         return f.read()
 
-@app.post(f"/telegram/{TELEGRAM_TOKEN}")
+@app.post("/telegram/")
+@app.post("/telegram")
 async def telegram_webhook(request: Request):
     try:
         update = await request.json()
