@@ -554,23 +554,74 @@ def tilni_ai_aniqlash(savol):
         return "en"
 
 def dunyo_vaqti_olish(savol):
-    ai_joy = None
-    for urinish in range(6):
-        ai_joy = joy_nomini_ai_topish(savol)
-        if ai_joy:
-            break
-        time.sleep(1)
+    til = tilni_ai_aniqlash(savol)
+
+    # Avval aniq shahar nomini lug'atdan qidiramiz
+    ai_joy = vaqt_shahar_topish(savol)
+
+    # Lug'atdan topilmasa, AI orqali aniqlaymiz
     if not ai_joy:
-        ai_joy = "Tashkent"
+        ai_joy = joy_nomini_ai_topish(savol)
+
+    if not ai_joy:
+        return javobni_tarjima_qil(
+            "Please specify the city or country name.",
+            savol
+        )
+
+    # Open-Meteo orqali vaqt mintaqasini qidiramiz
     zona, nom = joy_vaqt_zonasi_topish(ai_joy)
+
     if not zona:
-        zona = "Asia/Tashkent"
-        nom = ai_joy
+        return javobni_tarjima_qil(
+            "I could not find this location. Please check the name.",
+            savol
+        )
+
     try:
         hozir = datetime.now(ZoneInfo(zona))
-        return (nom or ai_joy).title() + " hozir soat: " + hozir.strftime("%H:%M") + " (" + hozir.strftime("%d.%m.%Y") + ")"
-    except Exception:
-        return "Vaqtni aniqlab bolmadi"
+        vaqt_matni = hozir.strftime("%H:%M")
+        sana = hozir.strftime("%d.%m.%Y")
+
+        javob = f"{nom or ai_joy}: {vaqt_matni} ({sana})"
+        return javobni_tarjima_qil(javob, savol)
+
+    except Exception as e:
+        print("Dunyo vaqti xatosi:", e)
+        return None
+    
+def vaqt_shahar_topish(savol):
+    savol_lower = savol.lower()
+
+    shaharlar = {
+        "toshkent": "Tashkent",
+        "tashkent": "Tashkent",
+        "parij": "Paris",
+        "paris": "Paris",
+        "new york": "New York",
+        "nyu york": "New York",
+        "london": "London",
+        "moskva": "Moscow",
+        "moscow": "Moscow",
+        "istanbul": "Istanbul",
+        "dubay": "Dubai",
+        "dubai": "Dubai",
+        "tokio": "Tokyo",
+        "tokyo": "Tokyo",
+        "berlin": "Berlin",
+        "roma": "Rome",
+        "rome": "Rome",
+        "seul": "Seoul",
+        "singapur": "Singapore",
+    }
+
+    for nom, standart in sorted(
+        shaharlar.items(), key=lambda x: len(x[0]), reverse=True
+    ):
+        if nom in savol_lower:
+            return standart
+
+    return None    
 
 def shahar_topish(savol):
     savol_lower = savol.lower()
@@ -1103,20 +1154,15 @@ def savol_yuborish(data: SavolModel):
             return {"javob": tarjima_val}
         return {"javob": javobni_tarjima_qil(natija, data.matn)}
     if kerak_mi_vaqt(data.matn) or kerak_mi_vaqt_ai(data.matn):
-        til = tilni_ai_aniqlash(data.matn)
-        shahar = None
-        for urinish3 in range(6):
-            shahar = joy_nomini_ai_topish(data.matn)
-            if shahar:
-                break
-            time.sleep(1)
-        if not shahar:
-            return {"javob": javobni_tarjima_qil("Iltimos shahar nomini aniqroq korsating.", data.matn)}
-        natija = babel_bilan_vaqt_olish(shahar, til)
+        natija = dunyo_vaqti_olish(data.matn)
         if natija:
             return {"javob": natija}
-        eski_natija = dunyo_vaqti_olish(data.matn)
-        return {"javob": javobni_tarjima_qil(eski_natija, data.matn)}
+        return {
+            "javob": javobni_tarjima_qil(
+                "Could not determine the time. Please check the city name.",
+                data.matn
+            )
+        }
     if kerak_mi_internet_ai(data.matn):
         qidiruv_natija = internetdan_qidirish(data.matn)
         if qidiruv_natija:
