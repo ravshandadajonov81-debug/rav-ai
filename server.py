@@ -201,8 +201,27 @@ def telegram_xabar_qayta_ishlash(update):
                 else:
                     javob = "Yangiliklar yuklanmadi."
                 telegram_yuborish(chat_id, javob)
+
             else:
-                if aniq_mavzu == "ob-havo" and not aniq_shahar:
+                if aniq_mavzu == "vaqt":
+                    til = tilni_ai_aniqlash(matn)
+                    shahar = aniq_shahar or joy_nomini_ai_topish(matn)
+
+                    if shahar:
+                        javob = babel_bilan_vaqt_olish(shahar, til)
+                    else:
+                        javob = javobni_tarjima_qil(
+                            "Please specify the city name.",
+                            matn
+                        )
+
+                    if not javob:
+                        javob = javobni_tarjima_qil(
+                            "Could not determine the local time.",
+                            matn
+                        )
+
+                elif aniq_mavzu == "ob-havo" and not aniq_shahar:
                     try:
                         sevimli = sevimli_shahar_olish(chat_id)
                         if sevimli:
@@ -212,27 +231,14 @@ def telegram_xabar_qayta_ishlash(update):
                             matn = f"{sevimli}da {matn}?"
                     except Exception as sevimli_xato:
                         print("Sevimli shahar olish xatosi:", sevimli_xato)
-                    if aniq_mavzu == "vaqt":
-                         til = tilni_ai_aniqlash(matn)
-                         shahar = aniq_shahar or joy_nomini_ai_topish(matn)
 
-                         if not shahar:
-                               javob = javobni_tarjima_qil(
-                            "Please specify the city name.",
-                            matn
-                        )
-                    else:
-                        javob = babel_bilan_vaqt_olish(shahar, til)
+                    javob = gemini_javob(matn, session_id)
 
-                        if not javob:
-                            javob = javobni_tarjima_qil(
-                                "Could not determine the local time.",
-                                matn         
-                            )
                 else:
                     javob = gemini_javob(matn, session_id)
 
                 telegram_yuborish(chat_id, javob)
+
                                 
     except Exception as e:
         print("Xabar xatosi:", e)
