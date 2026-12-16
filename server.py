@@ -164,7 +164,7 @@ def telegram_xabar_qayta_ishlash(update):
             aniq_mavzu = "ob-havo"
         elif any(s in matn_kichik for s in ["valyuta", "kurs", "dollar", "som", "rubl"]):
             aniq_mavzu = "valyuta"
-        elif any(s in matn_kichik for s in ["vaqt", "soat", "time"]):
+        elif kerak_mi_vaqt(matn) or kerak_mi_vaqt_ai(matn):
             aniq_mavzu = "vaqt"
 
         aniq_ism = None
