@@ -614,7 +614,7 @@ def dunyo_vaqti_olish(savol):
         vaqt_matni = hozir.strftime("%H:%M")
         sana = hozir.strftime("%d.%m.%Y")
 
-        javob = f"{nom or ai_joy}: {vaqt_matni} ({sana})"
+        javob = f"The current time in {nom or ai_joy} is {vaqt_matni} on {sana}."
         return javobni_tarjima_qil(javob, savol)
 
     except Exception as e:
