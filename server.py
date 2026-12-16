@@ -1,4 +1,4 @@
-import os
+﻿import os
 import certifi
 os.environ["SSL_CERT_FILE"] = certifi.where()
 os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
@@ -157,7 +157,11 @@ def telegram_xabar_qayta_ishlash(update):
         except Exception as e:
             print("Shahar aniqlash xatosi:", e)
 
+    
+
         aniq_mavzu = "umumiy"
+        print("RAV TEST — SAVOL:", matn)
+        print("RAV TEST — VAQT:", kerak_mi_vaqt(matn))
         matn_kichik = matn.lower()
 
         if any(s in matn_kichik for s in ["ob-havo", "ob havo", "havo", "weather", "harorat"]):
@@ -248,9 +252,11 @@ def telegram_xabar_qayta_ishlash(update):
             javob = dunyo_vaqti_olish(matn)
 
             if not javob:
+                til_vaqt = tilni_ai_aniqlash(matn)
                 javob = javobni_tarjima_qil(
                     "Could not determine the local time. Please check the city name.",
-                    matn
+                    matn,
+                    til_vaqt
                 )
 
         elif aniq_mavzu == "ob-havo":
@@ -269,8 +275,10 @@ def telegram_xabar_qayta_ishlash(update):
         else:
             javob = gemini_javob(matn, session_id)
 
-        telegram_yuborish(chat_id, javob)
+        print("RAV TEST — MAVZU:", aniq_mavzu)
+        print("RAV TEST — JAVOB:", javob)
 
+        telegram_yuborish(chat_id, javob)
     except Exception as e:
         print("Xabar xatosi:", e)
 
@@ -504,7 +512,18 @@ def kerak_mi_vaqt_ai(savol):
                 return False
 
 def kerak_mi_vaqt(savol):
-    kalit = ["soat necha", "vaqt qancha", "hozir soat", "time", "nechada", "soat nechada", "saat kac", "saat kac", "necha soat", "soat nech", "skolko vremeni", "what time", "сколько времени", "который час", "саат нечэ", "现在几点", "几点了", "che ore sono", "che ora", "quelle heure", "wie spat", "que hora", "que horas", "hoe laat", "ile godzina", "kolik je hodin", "pukul berapa", "jam berapa", "saat kac"]
+    kalit = [
+        "soat necha", "vaqt qancha", "hozir soat", "time",
+        "nechada", "soat nechada", "saat kac", "necha soat",
+        "soat nech", "skolko vremeni", "what time",
+        "сколько времени", "который час", "саат нечэ",
+        "现在几点", "几点了", "che ore sono", "che ora",
+        "quelle heure", "wie spat", "que hora", "que horas",
+        "hoe laat", "ile godzina", "kolik je hodin",
+        "pukul berapa", "jam berapa",
+        "котра зараз година", "скільки зараз часу",
+        "яка зараз година", "час у києві"
+    ]
     return any(k in savol.lower() for k in kalit)
 
 def joy_vaqt_zonasi_topish(joy_nomi):
@@ -597,7 +616,8 @@ def dunyo_vaqti_olish(savol):
     if not ai_joy:
         return javobni_tarjima_qil(
             "Please specify the city or country name.",
-            savol
+            savol,
+            til
         )
 
     # Open-Meteo orqali vaqt mintaqasini qidiramiz
@@ -606,7 +626,8 @@ def dunyo_vaqti_olish(savol):
     if not zona:
         return javobni_tarjima_qil(
             "I could not find this location. Please check the name.",
-            savol
+            savol,
+            til 
         )
 
     try:
@@ -615,7 +636,7 @@ def dunyo_vaqti_olish(savol):
         sana = hozir.strftime("%d.%m.%Y")
 
         javob = f"The current time in {nom or ai_joy} is {vaqt_matni} on {sana}."
-        return javobni_tarjima_qil(javob, savol)
+        return javobni_tarjima_qil(javob, savol, til )
 
     except Exception as e:
         print("Dunyo vaqti xatosi:", e)
@@ -1038,21 +1059,73 @@ def deep_tarjima_qil(matn, til_kodi):
         print("Deep-translator xatosi:", e)
         return None
 
-def javobni_tarjima_qil(javob_matni, asl_savol):
+
+def javobni_tarjima_qil(javob_matni, asl_savol, til_kodi=None):
+    if not til_kodi:
+        til_kodi = tilni_ai_aniqlash(asl_savol)
+
+    tillar = {
+        "uz": "Uzbek",
+        "en": "English",
+        "ru": "Russian",
+        "fr": "French",
+        "de": "German",
+        "uk": "Ukrainian",
+        "it": "Italian",
+        "es": "Spanish",
+        "tr": "Turkish",
+        "ar": "Arabic",
+        "zh": "Chinese",
+        "ja": "Japanese",
+        "ko": "Korean",
+    }
+
+    til_nomi = tillar.get(til_kodi, til_kodi)
+
     for urinish in range(3):
         try:
             messages = [
-                {"role": "system", "content": "Foydalanuvchi savolining aniq qaysi tilda va qaysi alifboda yozilganini aniqla. Keyin berilgan MATNNI (vaqt, obhavo yoki valyuta natijasi) TOLIQ va BUTUNLAY aynan osha tilga va osha alifboga tarjima qil. MUHIM: matndagi BARCHA sozlarni tarjima qil, jumladan yorliq sozlarni ham (masalan Harorat, Namlik, Shamol, Holat, Bugun, Ertaga kabi sozlarning barchasini ham tarjima qil) - hech bitta ozbekcha yoki boshqa til sozi qolib ketmasin. Sonlar, foiz belgisi, gradus belgisi va shahar nomlarini ozgartirma. Shahar, davlat va joy nomlarini ASLO boshqa joy nomiga almashtirma. Agar savol xitoy tilida bolsa javob TOLIQ xitoy tilida ieroglif bilan bolishi kerak, bironta ham ozbekcha soz qolmasligi kerak. Faqat tarjima qilingan natija matnini yoz, hech qanday izoh yozma, savolni takrorlama."},
-                {"role": "user", "content": "Savol tili aniqlanadigan matn: " + asl_savol + chr(10) + "Tarjima qilinishi kerak bolgan natija: " + javob_matni},
+                {
+                    "role": "system",
+                    "content": (
+                        f"The target language is {til_nomi} "
+                        f"(ISO code: {til_kodi}). "
+                        "Translate the entire result into this exact language. "
+                        "Do not guess the language from the original question. "
+                        "Use natural, grammatically correct wording. "
+                        "Use the correct writing system. "
+                        "Preserve all numbers, dates, times, units, "
+                        "and place names accurately. "
+                        "Do not change the meaning. "
+                        "Return only the translated result."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Translate into {til_nomi}: {javob_matni}"
+                    )
+                },
             ]
-            response = client.chat.completions.create(model="qwen/qwen3.8-27b", messages=messages, max_tokens=800)
+
+            response = client.chat.completions.create(
+                model="qwen/qwen3.8-27b",
+                messages=messages,
+                max_tokens=800
+            )
+
             natija = response.choices[0].message.content.strip()
+
             if natija and natija != asl_savol.strip():
                 return natija
-        except Exception:
-            pass
+
+        except Exception as e:
+            print("Tarjima xatosi:", e)
+
         time.sleep(1)
+
     return javob_matni
+
 
 SLENG_LUGAT = {
     "zo'r-ku": "juda yaxshi ekan",
@@ -1184,17 +1257,22 @@ def savol_yuborish(data: SavolModel):
         tarjima_val = deep_tarjima_qil(natija, til_val)
         if tarjima_val:
             return {"javob": tarjima_val}
-        return {"javob": javobni_tarjima_qil(natija, data.matn)}
+        return {"javob": javobni_tarjima_qil(natija, data.matn, til_val)}
+    
     if kerak_mi_vaqt(data.matn) or kerak_mi_vaqt_ai(data.matn):
         natija = dunyo_vaqti_olish(data.matn)
         if natija:
             return {"javob": natija}
+
+        til_vaqt = tilni_ai_aniqlash(data.matn)
         return {
             "javob": javobni_tarjima_qil(
                 "Could not determine the time. Please check the city name.",
-                data.matn
+                data.matn,
+                til_vaqt
             )
         }
+    
     if kerak_mi_internet_ai(data.matn):
         qidiruv_natija = internetdan_qidirish(data.matn)
         if qidiruv_natija:
